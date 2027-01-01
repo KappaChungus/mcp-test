@@ -19,6 +19,9 @@ class FakeClock:
     def advance(self, seconds: float) -> None:
         self._now += seconds
 
+    def set_time(self, timestamp: float) -> None:
+        self._now = timestamp
+
 
 def test_set_get_and_missing_defaults() -> None:
     clock = FakeClock(start=100.0)
@@ -37,18 +40,18 @@ def test_expiry_boundary_exact_and_after() -> None:
     cache: TTLCache[str, str] = TTLCache(max_size=5, clock=clock)
 
     cache.set("k1", "v1", ttl_seconds=5.0)  # expires_at == 15.0
-    clock.advance(4.999)
+    clock.set_time(14.999)
     assert cache.get("k1") == "v1"
 
     # Exact boundary: now == expires_at -> expired and removed
-    clock.advance(0.001)
+    clock.set_time(15.0)
     assert clock() == 15.0
     assert cache.get("k1", "gone") == "gone"
     assert cache.delete("k1") is False
 
     # Past boundary: now > expires_at -> expired and removed
     cache.set("k2", "v2", ttl_seconds=5.0)  # expires_at == 20.0
-    clock.advance(7.0)
+    clock.set_time(22.0)
     assert cache.get("k2") is None
     assert cache.get("k2", "expired") == "expired"
     assert cache.delete("k2") is False
